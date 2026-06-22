@@ -12,14 +12,15 @@ const tiers = [
     cadence: 'forever',
     icon: Star,
     highlight: false,
-    blurb: 'Explore the free tools and a Signals preview.',
+    blurb: 'Validate the workflow before you pay.',
+    bestFor: 'Best for first scripts and quick checks',
     features: [
       'Free title and hook tools',
       'Signals trend preview',
       '10 trial credits, no card',
       'Voice profile setup',
     ],
-    cta: 'Start free',
+    cta: 'Start free with 10 credits',
   },
   {
     name: 'Creator',
@@ -28,6 +29,7 @@ const tiers = [
     icon: Crown,
     highlight: true,
     blurb: 'The full research, script, and packaging pipeline.',
+    bestFor: 'Best for weekly YouTube publishing',
     features: [
       'Unlimited Signals + research',
       'Voice-matched scripts',
@@ -35,7 +37,7 @@ const tiers = [
       'Thumbnail concepts + descriptions',
       '7-day no-card trial',
     ],
-    cta: 'Start 7-day trial',
+    cta: 'Start 7-day no-card trial',
   },
   {
     name: 'Pro',
@@ -44,6 +46,7 @@ const tiers = [
     icon: Crown,
     highlight: false,
     blurb: 'For high-volume channels and small teams.',
+    bestFor: 'Best for teams scaling production',
     features: [
       'Everything in Creator',
       'Higher monthly credits',
@@ -51,7 +54,7 @@ const tiers = [
       'Priority generation',
       'ScriptiKit API + MCP access',
     ],
-    cta: 'Go Pro',
+    cta: 'Scale with Pro',
   },
 ]
 
@@ -97,6 +100,9 @@ export default function PricingGrid({ onUpgrade = () => {} }) {
               <span className="text-xs text-[var(--text3)]">/ {t.cadence}</span>
             </div>
             <p className="text-xs text-[var(--text2)] leading-relaxed mb-5">{t.blurb}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pri)] mb-4" style={{ fontFamily: 'var(--font-mono)' }}>
+              {t.bestFor}
+            </p>
 
             <ul className="space-y-2.5 mb-6 flex-1">
               {t.features.map((f) => (

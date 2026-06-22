@@ -6,8 +6,14 @@ import PricingGrid from '../components/PricingGrid'
    Router, auth, analytics, and the live stats API have been removed.
    These local shims keep the original page code below unchanged. */
 const Link = ({ to = '#', children, ...props }) => <a href={to} {...props}>{children}</a>
-const useNavigate = () => () => {
-  document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })
+const resolveScrollTarget = (to = '#pricing') => {
+  if (typeof to !== 'string') return 'pricing'
+  if (to.startsWith('#')) return to.slice(1)
+  if (to.includes('scriptikit')) return 'scriptikit'
+  return 'pricing'
+}
+const useNavigate = () => (to = '#pricing') => {
+  document.getElementById(resolveScrollTarget(to))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 const useAuth = () => ({ isAuthenticated: false, user: null })
 const usePageMeta = () => {}
@@ -44,6 +50,41 @@ const formatCount = (n) => {
 }
 
 const homeHeadlineStyle = { fontFamily: 'var(--font-display)', fontWeight: 400, letterSpacing: 0 }
+
+const startCta = (isAuthenticated) => isAuthenticated ? 'Start Creating' : 'Start free with 10 credits'
+
+const conversionPaths = [
+  {
+    label: 'No idea yet',
+    title: 'Find a topic already moving',
+    desc: 'Use Signals to spot breakout videos, content gaps, and angles worth recording before you write a word.',
+    target: '#how-it-works',
+    cta: 'See Signals',
+    icon: Search,
+  },
+  {
+    label: 'Idea in hand',
+    title: 'Turn it into a ready script',
+    desc: 'Validate the angle, match your voice profile, and get a structured script you can review fast.',
+    target: '#how-it-works',
+    cta: 'Watch the flow',
+    icon: FileText,
+  },
+  {
+    label: 'Ready to publish',
+    title: 'Package the click',
+    desc: 'Generate titles, descriptions, and thumbnail concepts so the video leaves pre-production complete.',
+    target: '#pricing',
+    cta: 'Start with 10 credits',
+    icon: Image,
+  },
+]
+
+const heroProof = [
+  { value: '1,200+', label: 'creators' },
+  { value: '85,000+', label: 'scripts generated' },
+  { value: '~4 hrs', label: 'saved per video' },
+]
 
 /* ── Hero Product Mockup (browser frame — adapts to theme) ── */
 
@@ -108,10 +149,10 @@ function HeroMockup() {
     'Analyzing top 15 videos in niche...',
     'Content gap: "editing workflow" underserved',
     'Hook angle: contrarian ("most are lying")',
-    'Competitor avg: 45K views — opportunity ✓',
+    'Competitor avg: 45K views, opportunity found',
   ]
   const scriptLines = [
-    "OK so here's the thing —",
+    "OK so here's the thing:",
     "I've been testing every AI video editor",
     "for the last month and honestly?",
     "Most of them are trash.",
@@ -126,7 +167,7 @@ function HeroMockup() {
   return (
     <div
       ref={ref}
-      className="relative max-w-3xl mx-auto mt-14 transition-all duration-1000"
+      className="relative w-full max-w-3xl mx-auto mt-14 transition-all duration-1000"
       style={{
         opacity: inView ? 1 : 0,
         transform: inView ? 'perspective(1200px) rotateX(2deg) translateY(0)' : 'perspective(1200px) rotateX(8deg) translateY(40px)',
@@ -316,6 +357,62 @@ function HeroMockup() {
   )
 }
 
+/* ── Guided conversion paths ── */
+
+function ConversionPathSection({ onSelect }) {
+  const [ref, inView] = useInView(0.08)
+
+  return (
+    <section
+      ref={ref}
+      className="relative mx-auto max-w-6xl px-4 sm:px-8 py-10 sm:py-14 transition-all duration-700"
+      style={{
+        opacity: inView ? 1 : 0,
+        transform: inView ? 'translateY(0)' : 'translateY(24px)',
+      }}
+    >
+      <div className="mb-8 flex flex-col gap-3 text-center sm:text-left">
+        <p className="text-xs font-medium text-[var(--pri)] uppercase tracking-widest" style={{ fontFamily: 'var(--font-mono)' }}>
+          Choose your starting point
+        </p>
+        <h2 className="text-3xl sm:text-4xl text-[var(--text)]" style={homeHeadlineStyle}>
+          Get from blank page to <em className="text-[var(--pri)]">record-ready</em>
+        </h2>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        {conversionPaths.map((path) => {
+          const Icon = path.icon
+          return (
+            <button
+              type="button"
+              key={path.label}
+              onClick={() => onSelect(path.target)}
+              className="group rounded-2xl p-5 text-left cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+              style={{ background: 'var(--surface-solid)', border: '1px solid var(--border)', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}
+            >
+              <div className="mb-5 flex items-center justify-between gap-4">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text3)]" style={{ fontFamily: 'var(--font-mono)' }}>
+                  {path.label}
+                </span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: 'var(--pri-soft)' }}>
+                  <Icon size={17} style={{ color: 'var(--pri)' }} />
+                </span>
+              </div>
+              <h3 className="mb-2 text-base font-semibold text-[var(--text)]">{path.title}</h3>
+              <p className="mb-5 text-sm leading-relaxed text-[var(--text2)]">{path.desc}</p>
+              <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--pri)]">
+                {path.cta}
+                <ArrowRight size={14} className="transition-transform duration-300 group-hover:translate-x-1" />
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 /* ── How It Works (merged Voice + Comparison into one section) ── */
 
 function HowItWorksSection() {
@@ -324,20 +421,20 @@ function HowItWorksSection() {
   const steps = [
     {
       step: '01',
-      title: 'Signals',
-      desc: 'Spot breakout videos and rising topics before your competitors do. Real YouTube data, not guesses.',
+      title: 'Find the signal',
+      desc: 'Scan real YouTube performance in your niche to see breakout videos, repeated hooks, and gaps your channel can credibly own.',
       icon: Search,
     },
     {
       step: '02',
-      title: 'Remix',
-      desc: 'Turn the format into an original angle. Research competitors, find content gaps, and get a voice-matched script.',
+      title: 'Shape the angle',
+      desc: 'Pull the useful pattern from a proven format, then reframe it around your point of view, audience, and examples.',
       icon: FileText,
     },
     {
       step: '03',
-      title: 'Script + Package',
-      desc: 'Get your full script, titles with predicted CTR, description, and thumbnail concepts — all in your voice.',
+      title: 'Write and package',
+      desc: 'Generate a voice-matched script, title options, description, and thumbnail concepts so the upload leaves pre-production complete.',
       icon: Image,
     },
   ]
@@ -345,6 +442,7 @@ function HowItWorksSection() {
   return (
     <div
       ref={ref}
+      id="how-it-works"
       className="py-14 relative overflow-hidden transition-all duration-700"
       style={{
         opacity: inView ? 1 : 0,
@@ -401,7 +499,7 @@ function HowItWorksSection() {
                 <span className="text-[10px] font-bold text-[var(--pri)] uppercase tracking-widest">With your voice profile</span>
               </div>
               <p className="text-sm text-[var(--text)] leading-relaxed italic">
-                &ldquo;OK so here&apos;s the thing — I tested every AI coding tool I could find. Most of them? Complete waste of time. But number three changed how I write code.&rdquo;
+                &ldquo;OK so here&apos;s the thing: I tested every AI coding tool I could find. Most of them? Complete waste of time. But number three changed how I write code.&rdquo;
               </p>
             </div>
           </div>
@@ -441,7 +539,7 @@ const testimonials = [
     initials: 'S',
   },
   {
-    quote: "Saved me hiring a research assistant. The Signals feature alone is worth it — it catches trends I would've missed, and I've had three videos blow up from topics I found there first.",
+    quote: "Saved me hiring a research assistant. The Signals feature alone is worth it because it catches trends I would've missed, and I've had three videos blow up from topics I found there first.",
     name: 'Marcus',
     channel: 'Creator Labs',
     subs: '75K+',
@@ -451,10 +549,13 @@ const testimonials = [
 
 function SocialProofSection({ totalGenerations = 0 }) {
   const [ref, inView] = useInView(0.1)
+  const navigate = useNavigate()
+  const { isAuthenticated } = useAuth()
 
   return (
     <div
       ref={ref}
+      id="proof"
       className="py-14 relative overflow-hidden transition-all duration-700"
       style={{
         opacity: inView ? 1 : 0,
@@ -511,6 +612,21 @@ function SocialProofSection({ totalGenerations = 0 }) {
             </div>
           ))}
         </div>
+
+        <div className="mt-10 flex flex-col items-center justify-center gap-3 text-center">
+          <p className="text-sm font-medium text-[var(--text2)]">
+            Start where Hector did: research, script, and packaging in one pass.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate(isAuthenticated ? '/create' : '#pricing')}
+            className="group inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold text-white cursor-pointer border-none transition-all duration-300 hover:shadow-lg"
+            style={{ background: 'linear-gradient(135deg, #e85d4a, #f4a261)' }}
+          >
+            {startCta(isAuthenticated)}
+            <ArrowRight size={15} className="transition-transform duration-300 group-hover:translate-x-1" />
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -520,8 +636,14 @@ function SocialProofSection({ totalGenerations = 0 }) {
 
 const objections = [
   {
+    q: 'Will YouTube penalize AI-assisted scripts?',
+    a: "Scripti helps with pre-production. You still choose the idea, record the video, edit the footage, and make the creative calls.",
+    bg: 'var(--green-soft)',
+    color: '#22c55e',
+  },
+  {
     q: 'Will my content sound generic?',
-    a: 'No. Scripti learns your tone, humor, and vocabulary from your existing videos. Every script is written in your voice — not a template.',
+    a: 'No. Scripti learns your tone, humor, and vocabulary from your existing videos. Every script is written in your voice, not a template.',
     bg: 'var(--pri-soft)',
     color: 'var(--pri)',
   },
@@ -530,12 +652,6 @@ const objections = [
     a: "You still record, edit, and deliver. Scripti handles the pre-production grind you'd delegate to a researcher or writer anyway.",
     bg: 'rgba(244,162,97,0.10)',
     color: '#f4a261',
-  },
-  {
-    q: 'Will YouTube penalize AI-generated content?',
-    a: "Scripti helps you write — it doesn't generate the final video. The creative decisions, performance, and editing are still entirely yours.",
-    bg: 'var(--green-soft)',
-    color: '#22c55e',
   },
 ]
 
@@ -553,7 +669,7 @@ function ObjectionHandlingSection() {
     >
       <div className="text-center mb-10">
         <h2 className="text-3xl sm:text-4xl text-[var(--text)]" style={homeHeadlineStyle}>
-          But won&apos;t my <em className="text-[var(--pri)]">audience notice?</em>
+          Straight answers before <em className="text-[var(--pri)]">you try it</em>
         </h2>
       </div>
 
@@ -665,52 +781,6 @@ function FAQSection() {
   )
 }
 
-/* ── ScriptiKit (compact, repositioned after FAQ) ── */
-
-function ScriptiKitCompact() {
-  const [ref, inView] = useInView(0.2)
-  const { isAuthenticated } = useAuth()
-  const settingsHref = isAuthenticated ? '/settings#scriptikit' : '/login?next=%2Fsettings%23scriptikit'
-
-  return (
-    <div
-      ref={ref}
-      className="max-w-3xl mx-auto px-4 sm:px-8 py-14 transition-all duration-700"
-      style={{
-        opacity: inView ? 1 : 0,
-        transform: inView ? 'translateY(0)' : 'translateY(24px)',
-      }}
-    >
-      <div className="rounded-2xl border border-[var(--border)] p-5 sm:p-8 text-center" style={{ background: 'var(--surface-solid)', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
-        <p className="text-xs font-medium text-[var(--pri)] uppercase tracking-widest mb-2" style={{ fontFamily: 'var(--font-mono)' }}>
-          For developers
-        </p>
-        <h3 className="text-lg sm:text-xl text-[var(--text)] mb-2" style={{ fontFamily: 'var(--font)', fontWeight: 600 }}>
-          ScriptiKit — APIs & MCP for agents
-        </h3>
-        <p className="text-sm text-[var(--text2)] mb-5 max-w-lg mx-auto">
-          Research topics, write scripts, and generate packaging from your own tools and agents. Same account credits.
-        </p>
-        <div className="flex items-center justify-center gap-3">
-          <Link
-            to="/scriptikit"
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--pri)] px-4 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-[var(--pri-dk)]"
-          >
-            Explore ScriptiKit
-            <ArrowRight size={14} />
-          </Link>
-          <Link
-            to={settingsHref}
-            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] no-underline transition-colors hover:bg-[var(--surface)]"
-          >
-            Create API key
-          </Link>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 /* ── Final CTA Section ── */
 
 function FinalCTASection() {
@@ -735,26 +805,52 @@ function FinalCTASection() {
 
       <div className="relative mx-auto max-w-3xl px-4 sm:px-8 text-center">
         <h2 className="text-3xl sm:text-4xl lg:text-5xl leading-tight text-[var(--text)]" style={homeHeadlineStyle}>
-          Your next video
+          Start the next video
           <br />
-          <em className="text-[var(--pri)]">starts here.</em>
+          <em className="text-[var(--pri)]">before the idea cools.</em>
         </h2>
         <p className="mt-4 text-base text-[var(--text2)] max-w-md mx-auto">
-          Free tools to explore. 7-day trial when you&apos;re ready.
+          Use your free credits to find the angle, draft the script, and package the upload today.
         </p>
-        <p className="mt-3 text-xs text-[var(--text3)]">
-          No credit card required. Cancel anytime. Your first 10 credits are on us.
+        <p className="mt-3 text-sm font-medium text-[var(--text2)]">
+          No credit card required. 10 trial credits included.
         </p>
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
           <button
-            onClick={() => navigate(isAuthenticated ? '/create' : '/login')}
+            type="button"
+            onClick={() => navigate(isAuthenticated ? '/create' : '#pricing')}
             className="group inline-flex items-center gap-2 px-8 py-4 rounded-xl text-base font-semibold text-white cursor-pointer border-none transition-all duration-300 hover:shadow-lg"
             style={{ background: 'linear-gradient(135deg, #e85d4a, #f4a261)' }}
           >
-            {isAuthenticated ? 'Start Creating' : 'Start 7-day trial'}
+            {startCta(isAuthenticated)}
             <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
           </button>
         </div>
+      </div>
+    </div>
+  )
+}
+
+function StickyCTA({ isAuthenticated, onStart }) {
+  return (
+    <div className="fixed inset-x-3 bottom-3 z-40 max-w-[calc(100vw-1.5rem)] sm:inset-x-auto sm:left-1/2 sm:w-[min(92vw,720px)] sm:-translate-x-1/2">
+      <div
+        className="sticky-cta-shell flex flex-col gap-3 rounded-2xl p-3 shadow-2xl sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-4"
+        style={{ background: 'rgba(254,248,234,0.96)', border: '1px solid var(--border-lt)', boxShadow: '0 16px 50px rgba(0,0,0,0.16)' }}
+      >
+        <div className="min-w-0">
+          <p className="text-sm font-semibold leading-tight text-[var(--text)]">Start with 10 credits, no card required</p>
+          <p className="max-w-full text-xs leading-snug text-[var(--text3)]">Research, script, title, description, and thumbnail concepts included.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onStart(isAuthenticated ? '/create' : '#pricing')}
+          className="group inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white cursor-pointer border-none transition-all duration-300 hover:shadow-lg"
+          style={{ background: 'linear-gradient(135deg, #e85d4a, #f4a261)' }}
+        >
+          {startCta(isAuthenticated)}
+          <ArrowRight size={14} className="transition-transform duration-300 group-hover:translate-x-1" />
+        </button>
       </div>
     </div>
   )
@@ -767,8 +863,8 @@ function FinalCTASection() {
    ══════════════════════════════════════ */
 
 export default function Home() {
-  usePageMeta('Find What Works. Make It Yours.', {
-    description: 'Scripti turns YouTube Signals into original angles, voice-matched scripts, titles, descriptions, and thumbnail concepts.',
+  usePageMeta('YouTube ideas to voice-matched scripts', {
+    description: 'Scripti turns YouTube Signals into original angles, voice-matched scripts, titles, descriptions, and thumbnail concepts in minutes.',
     canonicalPath: '/',
   })
   const navigate = useNavigate()
@@ -779,7 +875,7 @@ export default function Home() {
   // Live stats fetch removed for the standalone demo; static fallbacks render below.
 
   return (
-    <div className="overflow-hidden" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
+    <div className="overflow-hidden pb-28" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
       {/* ── 1. HERO ── */}
       <div className="relative px-4 sm:px-8 pt-28 pb-8 sm:pt-36 sm:pb-12 text-center overflow-hidden">
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -788,26 +884,35 @@ export default function Home() {
         </div>
         <div className="absolute inset-0 dot-grid opacity-20 pointer-events-none" />
 
-        <div className="relative z-10 max-w-4xl mx-auto">
+        <div className="relative z-10 w-full max-w-[360px] mx-auto sm:max-w-4xl">
           <div className="animate-fadeUp mb-5" style={{ animationDelay: '0.1s' }}>
             <Link
-              to="/scriptikit"
+              to="#pricing"
               className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-solid)] px-3.5 py-2 text-xs font-semibold text-[var(--text2)] no-underline transition-colors hover:bg-[var(--surface2)] hover:text-[var(--text)]"
             >
               <Sparkles size={13} className="text-[var(--pri)]" />
-              New: ScriptiKit API + MCP for Codex and Claude
+              Free Preview: 10 credits, no card required
               <ArrowRight size={13} className="text-[var(--text3)]" />
             </Link>
           </div>
 
           <div className="animate-fadeUp" style={{ animationDelay: '0.15s' }}>
             <h1
-              className="text-4xl sm:text-5xl md:text-6xl lg:text-[5rem] text-[var(--text)] mb-6 leading-[1.08]"
+              className="text-[2.45rem] sm:text-5xl md:text-6xl lg:text-[5rem] text-[var(--text)] mb-6 leading-[1.04] sm:leading-[1.08]"
               style={homeHeadlineStyle}
             >
-              Find what works.
-              <br />
-              <em className="text-[var(--pri)]">Make it yours.</em>
+              <span className="hidden sm:inline">
+                Turn proven YouTube ideas
+                <br />
+                into scripts.
+              </span>
+              <span className="sm:hidden">
+                Turn YouTube
+                <br />
+                ideas into
+                <br />
+                scripts.
+              </span>
             </h1>
           </div>
 
@@ -829,12 +934,30 @@ export default function Home() {
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full" style={{ background: 'var(--surface-solid)', border: '1px solid var(--border)' }}>
               <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: '#22c55e' }} />
               <span className="text-xs font-medium text-[var(--text2)]">
-                {totalGenerations > 0 ? `${formatCount(totalGenerations)} scripts generated` : '1,200+ creators'}
+                {totalGenerations > 0 ? `${formatCount(totalGenerations)} scripts generated` : '1,200+ creators planning videos faster'}
               </span>
             </div>
           </div>
 
-          <div className="animate-fadeUp mb-6 flex flex-wrap items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[var(--text3)]" style={{ animationDelay: '0.3s' }}>
+          <div className="animate-fadeUp mb-6 hidden w-full max-w-2xl grid-cols-3 gap-2 mx-auto sm:grid sm:gap-3" style={{ animationDelay: '0.3s' }}>
+            {heroProof.map((item) => (
+              <div key={item.label} className="min-w-0 rounded-xl px-2 py-3 sm:px-3" style={{ background: 'var(--surface-solid)', border: '1px solid var(--border)' }}>
+                <div className="text-lg sm:text-2xl text-[var(--pri)]" style={homeHeadlineStyle}>{item.value}</div>
+                <div className="text-[9px] sm:text-[10px] uppercase tracking-wider leading-tight text-[var(--text3)]">{item.label}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="animate-fadeUp mb-6 flex flex-col items-center justify-center gap-2 sm:hidden" style={{ animationDelay: '0.3s' }}>
+            <span className="max-w-full rounded-full px-3 py-1.5 text-[10px] font-semibold text-[var(--pri)]" style={{ background: 'var(--surface-solid)', border: '1px solid var(--border)' }}>
+              85,000+ scripts generated
+            </span>
+            <span className="max-w-full rounded-full px-3 py-1.5 text-[10px] font-semibold text-[var(--pri)]" style={{ background: 'var(--surface-solid)', border: '1px solid var(--border)' }}>
+              ~4 hrs saved per video
+            </span>
+          </div>
+
+          <div className="animate-fadeUp mb-6 flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-xs font-bold uppercase tracking-[0.08em] sm:tracking-[0.14em] text-[var(--text3)]" style={{ animationDelay: '0.3s' }}>
             <span>Signals</span>
             <ArrowRight size={13} className="text-[var(--pri)]" />
             <span>Remix</span>
@@ -843,23 +966,34 @@ export default function Home() {
           </div>
 
           <div className="animate-fadeUp" style={{ animationDelay: '0.32s' }}>
-            <p className="text-base sm:text-lg text-[var(--text2)] leading-[1.7] max-w-lg mx-auto mb-8" style={{ fontFamily: 'var(--font)' }}>
-              Signals surface what&apos;s working. Scripti turns it into an original angle, then writes and packages the video — in your voice.
+            <p className="text-base sm:text-lg text-[var(--text2)] leading-[1.7] max-w-xs sm:max-w-lg mx-auto mb-8" style={{ fontFamily: 'var(--font)' }}>
+              Find breakout topics, turn them into original angles, and generate a voice-matched script, title, description, and thumbnail concept in minutes.
             </p>
           </div>
 
           <div className="animate-fadeUp" style={{ animationDelay: '0.38s' }}>
+            <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
             <button
-              onClick={() => navigate(isAuthenticated ? '/create' : '/login')}
+              type="button"
+              onClick={() => navigate(isAuthenticated ? '/create' : '#pricing')}
               className="group inline-flex items-center gap-2 px-8 py-4 rounded-xl text-base font-semibold text-white cursor-pointer border-none transition-all duration-300 hover:shadow-lg"
               style={{ background: 'linear-gradient(135deg, #e85d4a, #f4a261)' }}
             >
-              {isAuthenticated ? 'Start Creating' : 'Start 7-day trial'}
+              {startCta(isAuthenticated)}
               <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-1" />
             </button>
+            <button
+              type="button"
+              onClick={() => navigate('#how-it-works')}
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] px-6 py-4 text-base font-semibold text-[var(--text)] cursor-pointer bg-[var(--surface-solid)] transition-all duration-300 hover:bg-[var(--surface2)]"
+            >
+              See the 5-minute workflow
+              <ChevronRight size={16} />
+            </button>
+            </div>
             {!isAuthenticated && (
-              <p className="text-xs text-[var(--text3)] mt-4">
-                No credit card required &middot; 10 trial credits for research, scripts, and packaging
+              <p className="mx-auto mt-4 max-w-xs text-xs font-medium text-[var(--text2)] sm:max-w-none sm:text-sm">
+                No credit card required &middot; 10 trial credits &middot; Research, script, and packaging included
               </p>
             )}
           </div>
@@ -872,6 +1006,8 @@ export default function Home() {
       </div>
 
       {/* Scroll-demo section omitted in the standalone build. */}
+
+      <ConversionPathSection onSelect={navigate} />
 
       {/* ── 3. HOW IT WORKS ── */}
       <HowItWorksSection />
@@ -897,21 +1033,21 @@ export default function Home() {
             Pricing
           </p>
           <h2 className="text-3xl sm:text-4xl text-[var(--text)] mb-3" style={homeHeadlineStyle}>
-            Start free. <em className="text-[var(--pri)]">Upgrade when you need more.</em>
+            Start with the full workflow. <em className="text-[var(--pri)]">Pay when it sticks.</em>
           </h2>
-          <p className="text-sm text-[var(--text3)] max-w-md mx-auto">
-            No hidden fees. Cancel anytime.
+          <p className="text-sm text-[var(--text3)] max-w-lg mx-auto">
+            Your first 10 credits cover research, scripts, titles, descriptions, and thumbnail concepts. No card required.
           </p>
         </div>
 
         <PricingGrid
           isAuthenticated={isAuthenticated}
-          onUpgrade={() => navigate('/pricing')}
+          onUpgrade={() => navigate('#pricing')}
           startSlide={1}
         />
         <div className="text-center mt-6">
-          <Link to="/pricing" className="text-[var(--pri)] text-sm font-medium no-underline hover:underline">
-            Compare all features &rarr;
+          <Link to="#faq" className="text-[var(--pri)] text-sm font-medium no-underline hover:underline">
+            Questions before you start? Read the FAQ &rarr;
           </Link>
         </div>
       </div>
@@ -919,11 +1055,14 @@ export default function Home() {
       {/* ── 7. FAQ ── */}
       <FAQSection />
 
-      {/* ── 8. SCRIPTIKIT (compact, secondary CTA) ── */}
-      <ScriptiKitCompact />
-
       {/* ── 9. FINAL CTA ── */}
       <FinalCTASection />
+      <footer className="mx-auto max-w-5xl px-4 sm:px-8 pb-32 pt-4 text-center">
+        <Link to="#pricing" className="text-xs font-medium text-[var(--text3)] no-underline hover:text-[var(--pri)]">
+          Developers: ScriptiKit API and MCP access are included on Pro.
+        </Link>
+      </footer>
+      <StickyCTA isAuthenticated={isAuthenticated} onStart={navigate} />
     </div>
   )
 }
